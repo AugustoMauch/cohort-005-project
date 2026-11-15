@@ -26,6 +26,11 @@ importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-com
 firebase.initializeApp(${firebaseConfig});
 const messaging = firebase.messaging();
 
+// Activate updated workers immediately and take control of open tabs, so SW
+// edits take effect on reload (not "waiting") and WindowClient.navigate works.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
 // Fires when a push arrives while every Cadence tab is backgrounded or closed.
 // Knock sends a *notification* message, which the SDK auto-displays, so we do
 // NOT show a second one here — we only log, and we manually show for a rare
@@ -46,24 +51,31 @@ messaging.onBackgroundMessage((payload) => {
 // Click focuses an existing Cadence tab (navigating it to the catalog) or opens
 // a new one — the "focus-or-open at the catalog deep-link" behaviour.
 self.addEventListener("notificationclick", (event) => {
+  console.log("[sw] notificationclick", event.notification && event.notification.data);
   event.notification.close();
-  const link =
-    (event.notification.data && event.notification.data.link) ||
-    (event.notification.data &&
-      event.notification.data.FCM_MSG &&
-      event.notification.data.FCM_MSG.data &&
-      event.notification.data.FCM_MSG.data.link) ||
-    "/courses";
+  const origin = self.location.origin;
+  const target = origin + "/courses";
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+    (async () => {
+      const wins = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
       for (const win of wins) {
-        if ("focus" in win) {
-          win.navigate && win.navigate(link);
-          return win.focus();
+        if (win.url && win.url.indexOf(origin) === 0) {
+          try {
+            await win.focus();
+          } catch (e) {}
+          if ("navigate" in win) {
+            try {
+              await win.navigate(target);
+            } catch (e) {}
+          }
+          return;
         }
       }
-      return clients.openWindow(link);
-    })
+      await self.clients.openWindow(target);
+    })()
   );
 });
 `

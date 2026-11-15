@@ -5,6 +5,7 @@
 // entries, and the four npm deps when done.
 
 import { useEffect, useRef, useState } from "react";
+import { useFetcher } from "react-router";
 import { toast } from "sonner";
 import {
   KnockProvider,
@@ -173,6 +174,14 @@ function SpikeBody({
   const addLog = (line: string) =>
     setLog((l) => [`${new Date().toLocaleTimeString()}  ${line}`, ...l].slice(0, 30));
 
+  // Single-fetch: hit the action through RR's fetcher, not a raw fetch (a plain
+  // POST to a route returns the HTML document, not the action's JSON).
+  const fetcher = useFetcher<typeof action>();
+  useEffect(() => {
+    if (fetcher.data && "message" in fetcher.data) addLog(fetcher.data.message);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetcher.data]);
+
   useEffect(() => {
     if (typeof Notification !== "undefined") setPermission(Notification.permission);
   }, []);
@@ -232,25 +241,18 @@ function SpikeBody({
       if (!fcmToken) return;
 
       const prev = localStorage.getItem("proto_bound_user");
-      const fd = new FormData();
-      fd.set("intent", "bind-token");
-      fd.set("token", fcmToken);
-      fd.set("previousUserId", prev ?? "");
-      const res = await fetch("/proto/push", { method: "POST", body: fd });
-      const data = await res.json();
-      addLog(data.message);
+      fetcher.submit(
+        { intent: "bind-token", token: fcmToken, previousUserId: prev ?? "" },
+        { method: "post" }
+      );
       localStorage.setItem("proto_bound_user", String(currentUser.id));
     } catch (err) {
       addLog(`ERROR: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
-  async function fire(intent: "trigger" | "burst") {
-    const fd = new FormData();
-    fd.set("intent", intent);
-    const res = await fetch("/proto/push", { method: "POST", body: fd });
-    const data = await res.json();
-    addLog(data.message);
+  function fire(intent: "trigger" | "burst") {
+    fetcher.submit({ intent }, { method: "post" });
   }
 
   return (
