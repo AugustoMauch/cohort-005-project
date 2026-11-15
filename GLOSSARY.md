@@ -92,3 +92,21 @@ A Refund where the money couldn't be sent. The Refund Request stays approved, be
 **Watch Limit**:
 The amount of Watched time on a course past which a Student can no longer get a Refund, because they've had the course.
 _Avoid_: Watch cap, Viewing threshold
+
+### Notifications
+
+**Notification**:
+A message Cadence sends a Student or an Instructor about something that happened to them through someone else's action or the system, never an echo of an action they just took themselves. A Notification reaches a recipient on one or both channels: in-app and push.
+_Avoid_: Alert, Message, Update
+
+**In-app Notification**:
+A Notification shown in the Notification Inbox while the recipient is using Cadence.
+_Avoid_: Feed item, Toast
+
+**Push Notification**:
+A Notification delivered as a browser web push, so it can reach the recipient when Cadence is not the open tab, or is closed.
+_Avoid_: Web push (for the Notification itself), Alert
+
+**Notification Inbox**:
+The in-app surface where a recipient reads their In-app Notifications and their read/unread state.
+_Avoid_: Notification centre, Bell, Feed
